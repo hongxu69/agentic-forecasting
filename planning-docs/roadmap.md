@@ -48,6 +48,22 @@ The repository is a foundation. Each reference implementation's README ends with
 
 Every domain implementation (S&P 500, food, energy, BoC) now ships a **`starter_agent/` module + `99_starter_agent.ipynb`** — a fresh, participant-owned agent template with toggleable proxy news search and E2B code execution, two lightweight tool-usage skills, an interactive (Track 2) cell, and one scored (Track 1) prediction. It is the canonical "build your own" entry point and doubles as a quick end-to-end smoke test of each use case's agent stack. Natural next steps from here: richer E2B code-execution configs, prompt and context-formatting optimization, and deeper Track 2 interactive analyst configurations per use case (see [`../docs/adk-skills-guide.md`](../docs/adk-skills-guide.md) for the skill design rules).
 
+**Trace-based agent auditing (BAA10Y first).** The library already traces agent runs through Langfuse:
+- `langfuse_tracing.py` instruments LiteLLM and ADK;
+- `AgentPredictor` stamps `langfuse_trace_id` / `langfuse_trace_url` on each prediction;
+- `evaluation/langfuse_traces.py` reads forecasts back from traces and pushes scores.
+
+Energy links each forecast to its trace, and BoC's `rationale_eval.py` scores rationales from traces. The BAA10Y agents don't use any of this yet: notebook 03 sets `enable_langfuse_tracing=False`, and no BAA10Y prediction carries a trace link. Extension steps, in order of value:
+1. **Verify tool and skill use.** Enable tracing in the analyst-agent test suite and assert from each trace that `load_skill` and `run_code` actually ran, replacing the current "no exception raised" status.
+2. **Trace links in backtest reports.** Add them to the BAA10Y agent rows of backtest reports, mirroring energy's `analysis.py` / `viz.py`.
+3. **"Right for the right reasons" scoring.** Adapt the BoC rationale evaluator: once the outcome is known, compare the credit drivers the agent cited with the drivers' realized moves.
+4. **Compare configurations.** Push CRPS and direction-hit scores to traces, so the five analyst configurations can be compared on accuracy, cost and latency in one view.
+5. **Leakage audit.** Count `[SEARCH_VERIFICATION_FAILED]` and check source dates against `as_of` across a backtest.
+6. **Regression suite.** Keep the analyst test prompts as a Langfuse dataset with deterministic evaluators, so skill or prompt changes are regression-tested.
+7. **Adaptive agent.** Trace its tuning rounds to audit each focus-action choice alongside the YAML ledger.
+
+Requires `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_HOST` in `.env` and a call to `init_langfuse_tracing()`. Prompts and payloads are sent to the Langfuse host.
+
 **Repo concierge (shipped).** `getting_started/concierge_agent/` + `99_repo_concierge.ipynb` — a `gemini-3.1-flash-lite-preview` ADK agent that answers bootcamp onboarding questions by searching a committed catalog of public `main` (maintainers rebuild via `scripts/build_concierge_context.py`). Points participants to notebooks, modules, and snippets; complements the domain starter agents.
 
 ### Broaden coverage

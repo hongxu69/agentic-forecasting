@@ -44,6 +44,7 @@ to ``fetch_fred.py``. Raw series ids and prefetch metadata live in :data:`FRED_P
 
 from __future__ import annotations
 
+import json
 import warnings
 from collections.abc import Callable
 from pathlib import Path
@@ -516,6 +517,23 @@ def _build_monthly_unemployment_feature(
     return _apply_one_business_day_feature_lag(daily)
 
 
+def discovered_signal_specs(h41_rag_dir: Path | None = None) -> dict[str, tuple[str, str, str]]:
+    """Return the signals built from a signal-discovery spec set, in ``H41_RAG_SERIES_SPECS`` form.
+
+    ``src/baa10y_forecasting/rag/build_signal_series.py`` writes
+    ``<h41_rag_dir>/signals/manifest.json``; each entry's series id is
+    ``signal_<name>_l1b``. They are opt-in: request one by passing its id in
+    ``covariate_series_ids``. Returns an empty dict when nothing has been built.
+    See ``signalDiscoveryAgentDesc.md``.
+    """
+    base = _as_absolute_cache(h41_rag_dir or DEFAULT_H41_RAG_CACHE_DIR)
+    manifest = base / "signals" / "manifest.json" if base is not None else None
+    if manifest is None or not manifest.exists():
+        return {}
+    entries = json.loads(manifest.read_text(encoding="utf-8"))
+    return {sid: (e["parquet_stem"], e["description"], e["units"]) for sid, e in entries.items()}
+
+
 def _build_h41_rag_feature(
     parquet_stem: str,
     *,
@@ -982,8 +1000,10 @@ def build_baa10y_multivariate_service(  # noqa: PLR0912, PLR0915
                 exc,
             )
 
-    ## H.4.1-derived covariates (RAG-built, offline, no refresh) -- see H41_RAG_SERIES_SPECS
-    for series_id, (parquet_stem, description, units) in H41_RAG_SERIES_SPECS.items():
+    ## H.4.1-derived covariates (RAG-built, offline, no refresh) -- see H41_RAG_SERIES_SPECS,
+    ## plus any agent-discovered signals built into h41_rag/signals/ (see discovered_signal_specs)
+    h41_specs = {**H41_RAG_SERIES_SPECS, **discovered_signal_specs(h41_rag_dir)}
+    for series_id, (parquet_stem, description, units) in h41_specs.items():
         if series_id not in desired_set:
             continue
         try:
@@ -1035,6 +1055,7 @@ __all__ = [
     "SERIES_ID_HYOAS_PROXY_CHANGE",
     "H41_RAG_OPTIONAL_COVARIATE_SERIES_IDS",
     "H41_RAG_SERIES_SPECS",
+    "discovered_signal_specs",
     "SERIES_ID_RESERVE_BALANCES_LEVEL",
     "SERIES_ID_QT_INTENSITY",
     "SERIES_ID_FACILITY_STRESS",

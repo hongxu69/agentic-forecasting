@@ -1,5 +1,10 @@
 # Chunking design notes (from reviewing the `chunking.py` prototype)
 
+**Update:** `00_RagPrototype.ipynb`'s `semantic_chunk_document` now lives in
+`src/baa10y_forecasting/rag/semantic_chunking.py` and chunks the non-H.4.1
+documents in the retrieval index (Phase C in `running_the_pipeline.md`). H.4.1
+filings still use `narrative_extraction.py`.
+
 **Status:** `chunking.py` was a prototype, not code to build on — kept here only as the design
 takeaway before the file itself is deleted.
 

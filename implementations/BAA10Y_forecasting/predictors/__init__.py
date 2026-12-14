@@ -11,9 +11,14 @@ that keeps cached artifacts distinct from ad-hoc bare-config runs.
 The conventional numerical methods (naive floor, ETS/Kalman/AutoARIMA, Darts
 linear regression / LightGBM) need no recipe — the notebook instantiates them
 directly from :mod:`aieng.forecasting.methods`.
+
+:class:`LocationScalePredictor` is the exception: a fast heteroscedastic ridge
+model, specific to this use case, that the signal validation gate
+(``signal_agent/validation_gate.py``) refits at every origin.
 """
 
 from .llmp_sampled_trajectory import build_baa10y_llmp_sampled_trajectory
+from .location_scale import LocationScalePredictor
 
 
-__all__ = ["build_baa10y_llmp_sampled_trajectory"]
+__all__ = ["LocationScalePredictor", "build_baa10y_llmp_sampled_trajectory"]

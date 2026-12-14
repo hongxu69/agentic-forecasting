@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H.4.1 Signal RAG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: architecture for a mixed management/technical audience
+   IDEA an engineering datasheet: every part in solid cobalt, each functional box numbered to match its description file
+   PICTURE one flow diagram, document to forecast, two lanes plus a central discovery agent
+   COLOUR AND TYPE white ground, black ink, cobalt; Space Grotesk 600 + Inter
+   LAYOUT title strip with legend, full-width diagram, then status table and discussion points */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ecf8);--mute:light-dark(#4a5368,#a9b2c8);--now:light-dark(#1240e0,#7d9bff);--nowfill:light-dark(#eef2ff,#141c3a);--pro:light-dark(#0a7d6e,#4fd1bf);--profill:light-dark(#e8f8f5,#0d221f);--new:light-dark(#d9480f,#ff9a5c);--newfill:light-dark(#fff6f1,#22150e);--line:light-dark(#d5dae6,#2a3149);--strip:light-dark(#1240e0,#1a2a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.strip{background:var(--strip);color:#fff;padding-block:28px}
+h1{font:700 clamp(30px,4vw,46px)/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lede{max-width:70ch;margin:0;font-size:17px;color:#e6ebff}
+.legend{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:18px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:10px}
+.sw{width:34px;height:18px;border-radius:5px;display:inline-block}
+.sw.now{background:#eef2ff;border:2px solid #fff}
+.num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;color:#1240e0;font-weight:700;font-size:13px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.diagram{min-width:880px}
+.diagram svg{display:block;width:100%;height:auto}
+svg text{font-family:Inter,system-ui,sans-serif;fill:var(--ink)}
+svg .t{font:600 16px "Space Grotesk",Inter,sans-serif}
+svg .l{font-size:13.5px;fill:var(--mute)}
+svg .lab{font-size:13px;paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+svg .badge{fill:var(--now)}
+svg .bn{font:700 13px Inter,system-ui,sans-serif;fill:var(--bg)}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+h2{font:600 24px/1.15 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;margin:0 0 12px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 48px;border-top:3px solid var(--ink);padding-top:22px}
+p{margin:0 0 12px;max-width:70ch}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+td:nth-child(2){font-weight:600}
+td:first-child{font-weight:700;color:var(--now);white-space:nowrap;font-variant-numeric:tabular-nums}
+.st{font-weight:600;white-space:nowrap}
+.st.now{color:var(--now)}.st.pro{color:var(--pro)}.st.new{color:var(--new)}
+code{font-size:.9em;overflow-wrap:anywhere}
+ol{margin:0;padding-left:1.2em}
+ol li{margin-bottom:10px}
+.full{grid-column:1/-1}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--mute)}}
+@media print{
+ :root{color-scheme:light}
+ @page{size:A3 portrait;margin:10mm}
+ body{font-size:14px}
+ .strip{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .band{padding:18px 8px}
+ .scroll{overflow:visible}.diagram{min-width:0;width:94%;margin:0 auto}.hint.screen{display:none}
+ .cols{break-before:page}
+ tr,li{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<header class="band strip">
+  <div class="wrap">
+    <h1>H.4.1 regime-signal RAG</h1>
+    <p class="lede">Both data stores are now built. Text: multi-format loading, a persistent Chroma vector DB of 17,112 distinct chunks and a hybrid retriever whose date cut-off applies to both vector and BM25 search. Tables: a table store of every number printed in 1,348 weekly filings, readable as of any date. The signal-discovery agent is built on top of them: as of a cut-off date it searches both stores and writes signal specs, which code builds into weekly covariates. The validation gate is built too: it tests each signal on dates after the cut-off and returns keep, drop or revise, which can go back to the agent. What remains is a first live run.</p>
+    <div class="legend">
+      <span><i class="sw now"></i>Built</span>
+      <span><i class="num">7</i>Box number: see <code>RAGtools/diagram_boxes/B07_*.md</code> for its code</span>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <div class="scroll"><div class="diagram"><svg id="arch" viewBox="0 0 1160 1270" role="img" aria-label="Architecture with 16 numbered boxes: H.4.1 PDFs split into structured and narrative branches. Production builds chunks, in-memory E5 vectors and BM25 for theme scoring. Multi-format loaders, a Chroma vector DB and a hybrid retriever serve text search. A table store keeps every table line by week. A signal-discovery agent writes specs that drive the series builders, and a validation gate tests each signal out of sample before forecasting."></svg></div></div>
+    <p class="hint">Description files for the numbered boxes: <code>RAGtools/diagram_boxes/B01</code> to <code>B16</code>.</p>
+    <p class="hint screen">On a narrow screen, scroll the diagram sideways.</p>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap cols">
+    <div class="full">
+      <h2>What is built, and where</h2>
+      <table class="stack">
+        <thead><tr><th>Box</th><th>Part</th><th>Status</th><th>Where and what</th></tr></thead>
+        <tbody>
+          <tr><td data-l="Box">2</td><td data-l="Part">Multi-format loaders</td><td data-l="Status"><span class="st now">Built</span></td><td data-l="Where">This box is <code>document_loaders.py</code>. It loads PDF, DOCX, PPTX, TXT/MD, HTML and audio (Whisper). Release dates come from the text or the file name. An uncertain date leans late, so no document looks public before it was</td></tr>
+          <tr><td data-l="Box">6</td><td data-l="Part">Semantic chunking</td><td data-l="Status"><span class="st now">Built</span></td><td data-l="Where">This box is <code>semantic_chunking.py</code>. It splits non-H.4.1 documents by section, then paragraph, then at safe sentence boundaries</td></tr>
+          <tr><td data-l="Box">6, 7</td><td data-l="Part">Chroma vector DB</td><td data-l="Status"><span class="st now">Built</span></td><td data-l="Where">This box is <code>corpus_index.py</code> and <code>build_vector_index.py</code>, stored in <code>data/h41_rag/vector_index/</code>. It holds 17,112 distinct chunks: 16,623 H.4.1 text, 12 FOMC and 477 table-line labels. Reprinted text is stored once, dated by its first appearance. A re-run embeds only new text</td></tr>
+          <tr><td data-l="Box">8, 9</td><td data-l="Part">Hybrid retriever</td><td data-l="Status"><span class="st now">Built</span></td><td data-l="Where">This box is <code>hybrid_retriever.py</code>. It combines vector and BM25 search with reciprocal-rank fusion (0.5 / 0.5). The date cut-off applies to both. A confidence below 0.80 raises a web-search flag</td></tr>
+          <tr><td data-l="Box">3, 12</td><td data-l="Part">Table parsing to numeric series</td><td data-l="Status"><span class="st now">Production</span></td><td data-l="Where">This box is <code>structured_extraction.py</code> and <code>build_structured_series.py</code>. A regex reads the "Factors Affecting Reserve Balances" table, and 3 series are written straight to parquet</td></tr>
+          <tr><td data-l="Box">4, 13</td><td data-l="Part">Narrative chunks, E5 vectors, BM25</td><td data-l="Status"><span class="st now">Production, in memory</span></td><td data-l="Where">This box is <code>narrative_extraction.py</code>, <code>narrative_scoring.py</code> and <code>build_narrative_series.py</code>. Chunks are cached in parquet. BM25 (<code>rank_bm25</code>) and the E5 vectors are rebuilt in memory on each run and never stored in a database</td></tr>
+          <tr><td data-l="Box">13</td><td data-l="Part">Theme scoring</td><td data-l="Status"><span class="st now">Production</span></td><td data-l="Where">The keyword lists and queries are fixed in <code>lexicons.py</code>. There are 3 themes, each with a weekly median and max</td></tr>
+          <tr><td data-l="Box">3, 5</td><td data-l="Part">Table store</td><td data-l="Status"><span class="st now">Built</span></td><td data-l="Where">This box is <code>table_extraction.py</code>, <code>table_store.py</code> and <code>build_table_store.py</code>, stored in <code>data/h41_rag/table_store/</code>. It holds 200,078 lines from every table, with parent rows and all columns. 94% have usable numbers; pre-2009 per-Bank rows don't. Lookups take an <code>as_of</code> date</td></tr>
+          <tr><td data-l="Box">10&#8211;13</td><td data-l="Part">Signal-discovery agent and specs</td><td data-l="Status"><span class="st now">Built, not yet run live</span></td><td data-l="Where">This box is <code>signal_agent/</code> (an ADK agent with five tools bound to the cut-off), <code>tool_server.py</code>, <code>signal_specs.py</code>, <code>signal_builder.py</code> and <code>build_signal_series.py</code>. Built signals register in <code>data.py</code> (box 14) as <code>signal_&lt;name&gt;_l1b</code></td></tr>
+          <tr><td data-l="Box">15</td><td data-l="Part">Validation gate</td><td data-l="Status"><span class="st now">Built</span></td><td data-l="Where">This box is <code>signal_agent/validation_gate.py</code> and <code>predictors/location_scale.py</code>. It runs on weekly origins after the discovery cut-off and never touches the protected 2026 eval. It runs two tests:<ul><li>the CRPS of a fast location-scale forecaster with and without each signal, with a block-bootstrap interval;</li><li>whether the signal anticipates next-month spread volatility beyond current volatility.</li></ul>The verdict is keep, drop or revise, and the report feeds the agent's next round</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h2>Numbers stay out of the vector DB</h2>
+      <p>Embeddings find text with similar meaning, but they don't return exact numbers. Table values live in the table store (box 5), keyed by week and line item.</p>
+      <p>The vector DB (box 7) holds the narrative chunks and one label per table line. Each label is dated by the filing where the line first appeared. The agent can find that a line such as "Commercial Paper Funding Facility" exists, then read its weekly values from the table store.</p>
+    </div>
+    <div>
+      <h2>What the agent can now rely on</h2>
+      <p>A search with <code>date_before=as_of</code> sees only text public by that date. With a 30 Sep 2008 cut-off, a query for the Commercial Paper Funding Facility (opened October 2008) returns only the September asset-backed commercial paper facility.</p>
+      <p>Searches take 0.1 to 0.4 seconds after a one-off model load. That is quick enough for an agent to call them many times.</p>
+      <p>Table lookups follow the same rule: a filing is visible from 4:30 p.m. on its release day. Asked for emergency-lending lines before the end of 2008, the retriever offers only the CPFF and money-market facility lines that existed then.</p>
+    </div>
+    <div class="full">
+      <h2>Questions to settle next</h2>
+      <ol>
+        <li><b>The model's own memory.</b> The tools enforce the cut-off, but the LLM knows how 2008 and 2020 went. Judge signals on periods after the cut-off, ideally after the model's training data. Fix the number of discovery runs in advance.</li>
+        <li><b>Agent designs, code computes (settled).</b> Each weekly value comes from a fixed rule in the spec, not from an LLM reading each week's filing. This is cheaper, reproducible and leak-safe.</li>
+        <li><b>Too many candidates.</b> Each extra candidate raises the chance that one looks good by luck. Three safeguards apply:<ul><li>The agent is capped at 6 signals, and the gate reports how many tests it ran.</li><li>A kept signal should be confirmed on a later window.</li><li>A second, feedback-informed round must be judged on a window that neither round has seen.</li></ul></li>
+        <li><b>First test case.</b> <code>RAGtools/feature_docs/</code> documents <code>FRBNYLoanCPFF</code> as needing retrieval over footnote text, and it is not built. That makes it a natural first job for the new path.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const svg=document.getElementById('arch');
+// [x, y, w, h, status, title, lines, box number]
+const B=[
+ [380,20,400,76,'now','Federal Reserve H.4.1 PDFs',['weekly balance sheets and footnotes','crawler_h41.ipynb'],1],
+ [840,20,280,76,'now','Multi-format loaders',['PDF, DOCX, PPTX, HTML, text, audio','document_loaders.py'],2],
+ [40,150,400,86,'now','Structured extraction',['regex table parsing','structured_extraction.py, table_extraction.py'],3],
+ [720,150,400,86,'now','Narrative extraction',['drop table-like lines, group text','narrative_extraction.py'],4],
+ [100,292,340,84,'now','Table store',['every table line, by week, 200,078 lines','table_store.py: lookups as of a date'],5],
+ [720,292,340,84,'now','Chunk + embed',['H.4.1 chunks + semantic chunks','E5 vectors, reprints stored once'],6],
+ [720,556,340,80,'now','Hybrid retriever',['vector + BM25, rank fusion 0.5 / 0.5','date cut-off on both; confidence flag'],9],
+ [90,705,200,104,'now','Task brief',['target: BAA10Y change','horizons 1 / 5 / 21 days','pre-cut-off documents only'],10],
+ [320,680,540,160,'now','Signal-discovery agent (LLM)',['Asks: which disclosures carry a credit-regime signal,','and how should each become a weekly series?','Tools: search, table lines, check, submit (cut-off bound)','Output: up to 6 signal specs: source, transform,','expected sign, evidence before the cut-off'],11],
+ [40,910,400,92,'now','Numerical features',['3 hand-picked series + discovered signals','build_signal_series.py: specs to parquet'],12],
+ [700,910,420,92,'now','Theme scoring and narrative series',['3 fixed themes (lexicons.py)','+ discovered text signals, scored per filing'],13],
+ [330,1032,500,72,'now','Feature store and time alignment',['data/h41_rag/*.parquet; data.py: publication date, 1-day lag'],14],
+ [40,1160,420,96,'now','Signal validation gate',['does it lead volatility-regime shifts?','CRPS lift vs. baseline on held-out data','keep, drop, or send back to the agent'],15],
+ [700,1160,420,96,'now','Forecasting and evaluation',['spread history + market covariates','+ selected H.4.1 signals; compare with baseline'],16]
+];
+const C=[[720,424,160,96,'now','Vector DB',['Chroma, cosine','17,112 chunks'],7],[900,424,160,96,'now','BM25 index',['built per','date cut-off'],8]];
+const A=[
+ ['840,58 790,58','now'],
+ ['480,96 480,122 240,122 240,148','now'],
+ ['680,96 680,122 920,122 920,148','now'],
+ ['60,236 60,908','now'],
+ ['300,236 300,290','now'],
+ ['440,334 718,334','now','line labels',579,326,'middle'],
+ ['890,236 890,290','now'],
+ ['800,376 800,420','now'],
+ ['980,376 980,420','now'],
+ ['800,520 800,554','now'],
+ ['980,520 980,554','now'],
+ ['1060,334 1100,334 1100,908','now'],
+ ['1060,472 1100,472','now',0,0,0,0,1],
+ ['800,636 800,678','now','hybrid search',812,662,'start'],
+ ['380,376 380,678','now','table lookup',390,540,'start'],
+ ['290,757 318,757','now'],
+ ['420,840 420,908','now','table-line specs',432,880,'start'],
+ ['780,840 780,908','now','text specs',768,880,'end'],
+ ['240,1002 240,1068 328,1068','now'],
+ ['910,1002 910,1068 832,1068','now'],
+ ['600,1104 600,1132 910,1132 910,1158','now'],
+ ['480,1104 480,1132 250,1132 250,1158','now'],
+ ['460,1220 698,1220','now','kept signals',579,1212,'middle'],
+ ['40,1220 20,1220 20,826 318,826','now','feedback: keep / drop / revise',40,848,'start']
+];
+const col=k=>`var(--${k})`;
+const fill=k=>`var(--${k}fill)`;
+const dash=k=>k==='new'?' stroke-dasharray="7 5"':'';
+const badge=(cx,cy,n)=>`<circle class="badge" cx="${cx}" cy="${cy}" r="13"/><text class="bn" x="${cx}" y="${cy+4.5}" text-anchor="middle">${n}</text>`;
+let s='<defs>'+['now','pro','new'].map(k=>`<marker id="m-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col(k)}"/></marker>`).join('')+'</defs>';
+s+=A.map(([p,k,lab,lx,ly,an,nm])=>`<polyline points="${p}" fill="none" stroke="${col(k)}" stroke-width="2"${dash(k)}${nm?'':` marker-end="url(#m-${k})"`}/>`+(lab?`<text class="lab" style="fill:${col(k)}" x="${lx}" y="${ly}" text-anchor="${an}">${lab}</text>`:'')).join('');
+const txt=(cx,y,h,t,ls)=>{const top=y+(h-(22+ls.length*19))/2+18;return `<text class="t" x="${cx}" y="${top}" text-anchor="middle">${t}</text>`+ls.map((l,i)=>`<text class="l" x="${cx}" y="${top+24+i*19}" text-anchor="middle">${l}</text>`).join('')};
+s+=B.map(([x,y,w,h,k,t,ls,n])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${fill(k)}" stroke="${col(k)}" stroke-width="2"${dash(k)}/>`+txt(x+w/2,y,h,t,ls)+badge(x+20,y+20,n)).join('');
+s+=C.map(([x,y,w,h,k,t,ls,n])=>{
+ const r=w/2,e=11;
+ return `<path d="M${x} ${y+e} a${r} ${e} 0 0 0 ${w} 0 v${h-2*e} a${r} ${e} 0 0 1 ${-w} 0 z" fill="${fill(k)}" stroke="${col(k)}" stroke-width="2"${dash(k)}/>`+
+ `<ellipse cx="${x+r}" cy="${y+e}" rx="${r}" ry="${e}" fill="${fill(k)}" stroke="${col(k)}" stroke-width="2"${dash(k)}/>`+txt(x+r,y+8,h-8,t,ls)+badge(x+20,y+h-24,n);
+}).join('');
+s+='<text class="lab" style="fill:var(--now)" x="68" y="270">today</text>';
+svg.innerHTML=s;
+}
+</script>
+</body>
+</html>
